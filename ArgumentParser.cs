@@ -20,7 +20,7 @@ internal static class ArgumentParser
                 string value = ReadOptionValue(args, index);
                 if (value == "")
                 {
-                    return ParseResult.Fail("Chybi hodnota pro -i");
+                    return ParseResult.Fail("chyba: chybi hodnota -i");
                 }
 
                 interfaceName = value;
@@ -33,13 +33,13 @@ internal static class ArgumentParser
                 string value = ReadOptionValue(args, index);
                 if (value == "")
                 {
-                    return ParseResult.Fail("Chybi hodnota pro -t");
+                    return ParseResult.Fail("chyba: chybi hodnota -t");
                 }
 
                 List<int> ports = ParsePorts(value);
                 if (ports.Count == 0)
                 {
-                    return ParseResult.Fail("Spatny format tcp portu");
+                    return ParseResult.Fail("chyba: spatny format tcp portu");
                 }
 
                 tcpPorts = ports;
@@ -52,13 +52,13 @@ internal static class ArgumentParser
                 string value = ReadOptionValue(args, index);
                 if (value == "")
                 {
-                    return ParseResult.Fail("Chybi hodnota pro -u");
+                    return ParseResult.Fail("chyba: chybi hodnota -u");
                 }
 
                 List<int> ports = ParsePorts(value);
                 if (ports.Count == 0)
                 {
-                    return ParseResult.Fail("Spatny format udp portu");
+                    return ParseResult.Fail("chyba: spatny format udp portu");
                 }
 
                 udpPorts = ports;
@@ -71,13 +71,13 @@ internal static class ArgumentParser
                 string value = ReadOptionValue(args, index);
                 if (value == "")
                 {
-                    return ParseResult.Fail("Chybi hodnota pro -w");
+                    return ParseResult.Fail("chyba: chybi hodnota -w");
                 }
 
                 bool timeoutParsed = int.TryParse(value, out timeoutMs);
                 if (!timeoutParsed || timeoutMs <= 0)
                 {
-                    return ParseResult.Fail("Timeout musi byt kladne cislo");
+                    return ParseResult.Fail("chyba: timeout musi byt kladne cislo");
                 }
 
                 index += 2;
@@ -86,12 +86,12 @@ internal static class ArgumentParser
 
             if (argument.StartsWith("-"))
             {
-                return ParseResult.Fail("Neznamy argument " + argument);
+                return ParseResult.Fail("chyba: neznamy argument " + argument);
             }
 
             if (host != "")
             {
-                return ParseResult.Fail("Host muze byt jen jeden");
+                return ParseResult.Fail("chyba: host muze byt jen jeden");
             }
 
             host = argument;
@@ -100,17 +100,17 @@ internal static class ArgumentParser
 
         if (interfaceName == "")
         {
-            return ParseResult.Fail("Chybi povinne -i INTERFACE");
+            return ParseResult.Fail("chyba: chybi povinne -i");
         }
 
         if (host == "")
         {
-            return ParseResult.Fail("Chybi HOST");
+            return ParseResult.Fail("chyba: chybi host");
         }
 
         if (tcpPorts.Count == 0 && udpPorts.Count == 0)
         {
-            return ParseResult.Fail("Musis zadat -t nebo -u");
+            return ParseResult.Fail("chyba: musis zadat -t nebo -u");
         }
 
         ScanArguments parsedArguments = new ScanArguments(interfaceName, host, timeoutMs, tcpPorts, udpPorts);
