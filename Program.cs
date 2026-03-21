@@ -39,7 +39,15 @@ internal class Program
             Console.Error.WriteLine(hostResolveResult.ErrorMessage);
             Environment.Exit(1);
         }
+
+        List<ScanTarget> targets = ScanTargetBuilder.BuildTargets(
+            hostResolveResult.IpAddresses,
+            parseResult.Arguments.TcpPorts,
+            parseResult.Arguments.UdpPorts);
+
         Console.Error.WriteLine("Argumenty jsou v poradku");
+        Console.Error.WriteLine("Nalezeno ip adres: " + hostResolveResult.IpAddresses.Count);
+        Console.Error.WriteLine("Pripraveno cilu pro scan: " + targets.Count);
     }
 
     private static void PrintHelp()
