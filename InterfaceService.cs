@@ -62,11 +62,6 @@ internal static class InterfaceService
             {
                 IPAddress address = properties.UnicastAddresses[j].Address;
 
-                if (IPAddress.IsLoopback(address))
-                {
-                    continue;
-                }
-
                 if (address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
                 {
                     ipv4Addresses.Add(address);

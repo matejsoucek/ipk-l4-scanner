@@ -26,12 +26,12 @@ internal static class ScanTargetBuilder
 
             for (int j = 0; j < tcpPorts.Count; j++)
             {
-                targets.Add(new ScanTarget(sourceAddress, destinationAddress, tcpPorts[j], "tcp"));
+                targets.Add(new ScanTarget(sourceAddress, destinationAddress, tcpPorts[j], ScanProtocol.Tcp));
             }
 
             for (int j = 0; j < udpPorts.Count; j++)
             {
-                targets.Add(new ScanTarget(sourceAddress, destinationAddress, udpPorts[j], "udp"));
+                targets.Add(new ScanTarget(sourceAddress, destinationAddress, udpPorts[j], ScanProtocol.Udp));
             }
         }
 

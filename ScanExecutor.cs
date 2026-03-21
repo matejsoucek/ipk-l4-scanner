@@ -27,12 +27,12 @@ internal static class ScanExecutor
 
     private static List<ScanResult> ExecuteTarget(ScanTarget target, int timeoutMs)
     {
-        if (target.Protocol == "tcp")
+        if (target.Protocol == ScanProtocol.Tcp)
         {
             return TcpScanner.Scan(target, timeoutMs);
         }
 
-        if (target.Protocol == "udp")
+        if (target.Protocol == ScanProtocol.Udp)
         {
             return UdpScanner.Scan(target, timeoutMs);
         }
