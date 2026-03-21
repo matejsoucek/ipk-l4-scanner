@@ -18,7 +18,11 @@ internal class Program
 
         if (args.Length == 1 && args[0] == "-i")
         {
-            Console.WriteLine("Rezim vypis rozhrani");
+            List<string> interfaceNames = InterfaceService.GetActiveInterfaceNames();
+            for (int i = 0; i < interfaceNames.Count; i++)
+            {
+                Console.WriteLine(interfaceNames[i]);
+            }
             return;
         }
 
