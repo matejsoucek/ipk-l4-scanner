@@ -1,0 +1,38 @@
+namespace ipk_L4_scan;
+
+internal class Program
+{
+    private static void Main(string[] args)
+    {
+        if (args.Length == 0)
+        {
+            PrintHelp();
+            return;
+        }
+
+        if (args.Contains("-h") || args.Contains("--help"))
+        {
+            PrintHelp();
+            return;
+        }
+
+        if (args.Length == 1 && args[0] == "-i")
+        {
+            Console.WriteLine("No interface selected.");
+            return;
+        }
+
+        Console.Error.WriteLine("Invalid arguments. Use -h or --help.");
+        Environment.Exit(1);
+    }
+
+    private static void PrintHelp()
+    {
+        Console.WriteLine("./ipk-L4-scan -i INTERFACE [-u PORTS] [-t PORTS] HOST [-w TIMEOUT] [-h | --help]");
+        Console.WriteLine();
+        Console.WriteLine("Examples:");
+        Console.WriteLine("./ipk-L4-scan -i eth0 -u 53,67 2001:67c:1220:809::93e5:917");
+        Console.WriteLine("./ipk-L4-scan -i eth0 -w 1000 -t 80,443,8080 www.vutbr.cz");
+    }
+}
+
