@@ -69,7 +69,12 @@ internal class Program
             return;
         }
 
-        _ = targets;
+        List<ScanResult> results = ScanExecutor.Execute(
+            targets,
+            parseResult.Arguments.TimeoutMs,
+            signalState);
+
+        OutputWriter.WriteScanResults(results);
     }
 
     private static void PrintHelp()
