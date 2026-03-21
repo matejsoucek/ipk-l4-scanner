@@ -21,4 +21,18 @@ internal static class InterfaceService
         names.Sort(StringComparer.Ordinal);
         return names;
     }
+
+    public static bool IsActiveInterfaceName(string interfaceName)
+    {
+        List<string> activeNames = GetActiveInterfaceNames();
+        for (int i = 0; i < activeNames.Count; i++)
+        {
+            if (string.Equals(activeNames[i], interfaceName, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

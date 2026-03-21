@@ -33,6 +33,13 @@ internal class Program
             Environment.Exit(1);
         }
 
+        bool interfaceExists = InterfaceService.IsActiveInterfaceName(parseResult.Arguments.InterfaceName);
+        if (!interfaceExists)
+        {
+            Console.Error.WriteLine("Neplatne rozhrani -i");
+            Environment.Exit(1);
+        }
+
         HostResolveResult hostResolveResult = HostResolver.ResolveHost(parseResult.Arguments.Host);
         if (!hostResolveResult.IsValid)
         {
@@ -44,10 +51,7 @@ internal class Program
             hostResolveResult.IpAddresses,
             parseResult.Arguments.TcpPorts,
             parseResult.Arguments.UdpPorts);
-
-        Console.Error.WriteLine("Argumenty jsou v poradku");
-        Console.Error.WriteLine("Nalezeno ip adres: " + hostResolveResult.IpAddresses.Count);
-        Console.Error.WriteLine("Pripraveno cilu pro scan: " + targets.Count);
+        _ = targets;
     }
 
     private static void PrintHelp()
