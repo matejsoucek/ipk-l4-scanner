@@ -49,10 +49,18 @@ internal class Program
             Environment.Exit(1);
         }
 
-        List<ScanTarget> targets = ScanTargetBuilder.BuildTargets(
+        TargetBuildResult targetBuildResult = ScanTargetBuilder.BuildTargets(
+            interfaceInfo,
             hostResolveResult.IpAddresses,
             parseResult.Arguments.TcpPorts,
             parseResult.Arguments.UdpPorts);
+        if (!targetBuildResult.IsValid)
+        {
+            Console.Error.WriteLine(targetBuildResult.ErrorMessage);
+            Environment.Exit(1);
+        }
+
+        List<ScanTarget> targets = targetBuildResult.Targets;
         _ = targets;
     }
 
@@ -65,4 +73,3 @@ internal class Program
         Console.WriteLine("./ipk-L4-scan -i eth0 -w 1000 -t 80,443,8080 www.vutbr.cz");
     }
 }
-
