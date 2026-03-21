@@ -33,6 +33,12 @@ internal class Program
             Environment.Exit(1);
         }
 
+        HostResolveResult hostResolveResult = HostResolver.ResolveHost(parseResult.Arguments.Host);
+        if (!hostResolveResult.IsValid)
+        {
+            Console.Error.WriteLine(hostResolveResult.ErrorMessage);
+            Environment.Exit(1);
+        }
         Console.Error.WriteLine("Argumenty jsou v poradku");
     }
 
