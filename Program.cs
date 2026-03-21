@@ -1,4 +1,4 @@
-namespace ipk_L4_scan;
+namespace IpkL4Scan;
 
 internal class Program
 {
@@ -18,12 +18,18 @@ internal class Program
 
         if (args.Length == 1 && args[0] == "-i")
         {
-            Console.WriteLine("No interface selected.");
+            Console.WriteLine("Rezim vypis rozhrani");
             return;
         }
 
-        Console.Error.WriteLine("Invalid arguments. Use -h or --help.");
-        Environment.Exit(1);
+        ParseResult parseResult = ArgumentParser.Parse(args);
+        if (!parseResult.IsValid)
+        {
+            Console.Error.WriteLine(parseResult.ErrorMessage);
+            Environment.Exit(1);
+        }
+
+        Console.Error.WriteLine("Argumenty jsou v poradku");
     }
 
     private static void PrintHelp()
