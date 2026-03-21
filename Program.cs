@@ -4,6 +4,9 @@ internal class Program
 {
     private static void Main(string[] args)
     {
+        SignalState signalState = new SignalState();
+        SignalService.Register(signalState);
+
         if (args.Length == 0)
         {
             PrintHelp();
@@ -61,6 +64,11 @@ internal class Program
         }
 
         List<ScanTarget> targets = targetBuildResult.Targets;
+        if (signalState.IsStopRequested)
+        {
+            return;
+        }
+
         _ = targets;
     }
 
