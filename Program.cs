@@ -40,6 +40,8 @@ internal class Program
             Environment.Exit(1);
         }
 
+        InterfaceInfo interfaceInfo = InterfaceService.GetInterfaceInfo(parseResult.Arguments.InterfaceName);
+
         HostResolveResult hostResolveResult = HostResolver.ResolveHost(parseResult.Arguments.Host);
         if (!hostResolveResult.IsValid)
         {
