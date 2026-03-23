@@ -6,6 +6,11 @@ internal static class PacketCaptureService
 {
     public static bool WaitForPacket(ICaptureDevice captureDevice, string filter, int timeoutMs)
     {
+        return WaitForPacket(captureDevice, filter, timeoutMs, null);
+    }
+
+    public static bool WaitForPacket(ICaptureDevice captureDevice, string filter, int timeoutMs, Action? actionAfterStart)
+    {
         bool packetWasCaptured = false;
         using ManualResetEventSlim waitHandle = new ManualResetEventSlim(false);
 
@@ -22,6 +27,11 @@ internal static class PacketCaptureService
         try
         {
             captureDevice.StartCapture();
+            if (actionAfterStart != null)
+            {
+                actionAfterStart();
+            }
+
             waitHandle.Wait(timeoutMs);
         }
         finally

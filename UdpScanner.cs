@@ -11,10 +11,12 @@ internal static class UdpScanner
         using ICaptureDevice captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
 
         int sourcePort = GetSourcePort(target.Port);
-        SendPacket(target, sourcePort);
-
         string filter = BuildFilter(target);
-        bool gotResponse = PacketCaptureService.WaitForPacket(captureDevice, filter, timeoutMs);
+        bool gotResponse = PacketCaptureService.WaitForPacket(
+            captureDevice,
+            filter,
+            timeoutMs,
+            () => SendPacket(target, sourcePort));
 
         if (gotResponse)
         {
