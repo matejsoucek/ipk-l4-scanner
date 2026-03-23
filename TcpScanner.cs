@@ -44,7 +44,7 @@ internal static class TcpScanner
         try
         {
             sendSocket.Bind(new IPEndPoint(target.SourceAddress, 0));
-            sendSocket.SendTo(packetBytes, new IPEndPoint(target.DestinationAddress, target.Port));
+            sendSocket.SendTo(packetBytes, new IPEndPoint(target.DestinationAddress, 0));
         }
         finally
         {
