@@ -6,8 +6,10 @@ namespace IpkL4Scan;
 
 internal static class UdpScanner
 {
-    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, ICaptureDevice captureDevice)
+    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, string interfaceName)
     {
+        using ICaptureDevice captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
+
         int sourcePort = GetSourcePort(target.Port);
         SendPacket(target, sourcePort);
 

@@ -5,19 +5,6 @@ internal static class ScanExecutor
     public static List<ScanResult> Execute(List<ScanTarget> targets, int timeoutMs, SignalState signalState)
     {
         List<ScanResult> results = new List<ScanResult>();
-        string interfaceName = "";
-
-        if (targets.Count > 0)
-        {
-            interfaceName = InterfaceService.GetInterfaceNameByAddress(targets[0].SourceAddress);
-        }
-
-        if (interfaceName == "")
-        {
-            return results;
-        }
-
-        using var captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
 
         for (int i = 0; i < targets.Count; i++)
         {
@@ -27,7 +14,13 @@ internal static class ScanExecutor
             }
 
             ScanTarget target = targets[i];
-            List<ScanResult> targetResults = ExecuteTarget(target, timeoutMs, captureDevice);
+            string interfaceName = InterfaceService.GetInterfaceNameByAddress(target.SourceAddress);
+            if (interfaceName == "")
+            {
+                continue;
+            }
+
+            List<ScanResult> targetResults = ExecuteTarget(target, timeoutMs, interfaceName);
 
             for (int j = 0; j < targetResults.Count; j++)
             {
@@ -38,16 +31,16 @@ internal static class ScanExecutor
         return results;
     }
 
-    private static List<ScanResult> ExecuteTarget(ScanTarget target, int timeoutMs, SharpPcap.ICaptureDevice captureDevice)
+    private static List<ScanResult> ExecuteTarget(ScanTarget target, int timeoutMs, string interfaceName)
     {
         if (target.Protocol == ScanProtocol.Tcp)
         {
-            return TcpScanner.Scan(target, timeoutMs, captureDevice);
+            return TcpScanner.Scan(target, timeoutMs, interfaceName);
         }
 
         if (target.Protocol == ScanProtocol.Udp)
         {
-            return UdpScanner.Scan(target, timeoutMs, captureDevice);
+            return UdpScanner.Scan(target, timeoutMs, interfaceName);
         }
 
         return new List<ScanResult>();

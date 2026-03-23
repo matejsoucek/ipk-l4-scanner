@@ -7,8 +7,10 @@ namespace IpkL4Scan;
 
 internal static class TcpScanner
 {
-    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, ICaptureDevice captureDevice)
+    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, string interfaceName)
     {
+        using ICaptureDevice captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
+
         int sourcePort = GetSourcePort(target.Port);
         byte[] packetBytes = BuildSynPacket(target, sourcePort);
         string filter = BuildFilter(target, sourcePort);
@@ -240,6 +242,5 @@ internal static class TcpScanner
         List<ScanResult> results = new List<ScanResult>();
         results.Add(new ScanResult(target.DestinationAddress, target.Port, ScanProtocol.Tcp, state));
         return results;
-
     }
 }
