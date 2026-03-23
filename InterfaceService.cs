@@ -79,4 +79,30 @@ internal static class InterfaceService
 
         return new InterfaceInfo("", new List<IPAddress>(), new List<IPAddress>());
     }
+
+    public static string GetInterfaceNameByAddress(IPAddress address)
+    {
+        NetworkInterface[] interfaces = NetworkInterface.GetAllNetworkInterfaces();
+
+        for (int i = 0; i < interfaces.Length; i++)
+        {
+            NetworkInterface item = interfaces[i];
+            if (item.OperationalStatus != OperationalStatus.Up)
+            {
+                continue;
+            }
+
+            IPInterfaceProperties properties = item.GetIPProperties();
+            for (int j = 0; j < properties.UnicastAddresses.Count; j++)
+            {
+                IPAddress itemAddress = properties.UnicastAddresses[j].Address;
+                if (itemAddress.Equals(address))
+                {
+                    return item.Name;
+                }
+            }
+        }
+
+        return "";
+    }
 }
