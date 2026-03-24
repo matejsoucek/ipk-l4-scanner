@@ -1,66 +1,56 @@
 using System.Net;
 using System.Net.Sockets;
-using SharpPcap;
-
 namespace IpkL4Scan;
 
 internal static class UdpScanner
 {
-    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, string interfaceName)
+    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs)
     {
-        using ICaptureDevice captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
-
-        int sourcePort = GetSourcePort(target.Port);
-        string filter = BuildFilter(target);
-        bool gotResponse = PacketCaptureService.WaitForPacket(
-            captureDevice,
-            filter,
-            timeoutMs,
-            () => SendPacket(target, sourcePort));
-
-        if (gotResponse)
+        string state = ScanState.Open;
+        bool portClosed = IsPortClosed(target, timeoutMs);
+        if (portClosed)
         {
-            return CreateResult(target, ScanState.Closed);
+            state = ScanState.Closed;
         }
 
-        return CreateResult(target, ScanState.Open);
+        return CreateResult(target, state);
     }
 
-    private static int GetSourcePort(int port)
+    private static bool IsPortClosed(ScanTarget target, int timeoutMs)
     {
-        return 45000 + (port % 15000);
-    }
-
-    private static void SendPacket(ScanTarget target, int sourcePort)
-    {
-        Socket sendSocket = new Socket(target.DestinationAddress.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+        Socket socket = new Socket(target.DestinationAddress.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
         byte[] data = new byte[1];
         data[0] = 1;
+        byte[] buffer = new byte[1024];
 
         try
         {
-            sendSocket.Bind(new IPEndPoint(target.SourceAddress, sourcePort));
-            sendSocket.SendTo(data, new IPEndPoint(target.DestinationAddress, target.Port));
+            socket.Bind(new IPEndPoint(target.SourceAddress, 0));
+            socket.Connect(new IPEndPoint(target.DestinationAddress, target.Port));
+            socket.ReceiveTimeout = timeoutMs;
+            socket.Send(data);
+            socket.Receive(buffer);
+
+            return false;
+        }
+        catch (SocketException exception)
+        {
+            if (exception.SocketErrorCode == SocketError.ConnectionRefused)
+            {
+                return true;
+            }
+
+            if (exception.SocketErrorCode == SocketError.TimedOut)
+            {
+                return false;
+            }
+
+            return false;
         }
         finally
         {
-            sendSocket.Close();
+            socket.Close();
         }
-    }
-
-    private static string BuildFilter(ScanTarget target)
-    {
-        if (target.DestinationAddress.AddressFamily == AddressFamily.InterNetwork)
-        {
-            return "icmp and src host " + target.DestinationAddress + " and dst host " + target.SourceAddress;
-        }
-
-        if (target.DestinationAddress.AddressFamily == AddressFamily.InterNetworkV6)
-        {
-            return "icmp6 and src host " + target.DestinationAddress + " and dst host " + target.SourceAddress;
-        }
-
-        return "";
     }
 
     private static List<ScanResult> CreateResult(ScanTarget target, string state)
