@@ -16,6 +16,7 @@ internal class CaptureSession : IDisposable
         packets = new List<CapturedPacketInfo>();
         packetsLock = new object();
 
+        // tady uz posloucham jen tcp, udp se nakonec resi jednoduseji primo v UdpScanner
         captureDevice.Filter = "tcp";
         captureDevice.OnPacketArrival += OnPacketArrival;
         captureDevice.StartCapture();
@@ -132,6 +133,7 @@ internal class CaptureSession : IDisposable
         lock (packetsLock)
         {
             packets.Add(packet);
+            // nechavam si jen kratkou historii, aby slo sparovat opozdene odpovedi
             RemoveOldPackets();
         }
     }

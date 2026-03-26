@@ -23,6 +23,8 @@ internal static class TcpScanner
 
         if (state == "")
         {
+            // kdyz se odpoved na syn nepodari zachytit, zkusim normalni connect
+            // pomuze to lip odlisit closed a filtered
             state = ResolveStateWithConnect(target, timeoutMs);
         }
 
@@ -31,6 +33,7 @@ internal static class TcpScanner
 
     private static int GetSourcePort(int port)
     {
+        // staci jednoduchy odvozeny port, jen aby se daly sparovat odpovedi
         return 40000 + (port % 20000);
     }
 
@@ -41,6 +44,7 @@ internal static class TcpScanner
         try
         {
             sendSocket.Bind(new IPEndPoint(target.SourceAddress, 0));
+            // u raw tcp socketu je port uz v tcp hlavicce, tady nechavam endpoint s nulou
             sendSocket.SendTo(packetBytes, new IPEndPoint(target.DestinationAddress, 0));
         }
         finally

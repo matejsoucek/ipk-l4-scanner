@@ -40,6 +40,7 @@ internal static class ScanTargetBuilder
 
     private static IPAddress GetSourceAddress(InterfaceInfo interfaceInfo, IPAddress destinationAddress)
     {
+        // pro tenhle projekt beru prvni adresu spravne rodiny z vybraneho rozhrani
         if (destinationAddress.AddressFamily == AddressFamily.InterNetwork)
         {
             if (interfaceInfo.Ipv4Addresses.Count == 0)

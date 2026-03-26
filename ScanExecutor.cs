@@ -9,6 +9,7 @@ internal static class ScanExecutor
 
         if (!hasTcpTargets)
         {
+            // kdyz se skenuje jen udp, neni potreba zbytecne otevirat capture session
             for (int i = 0; i < targets.Count; i++)
             {
                 if (signalState.IsStopRequested)
@@ -35,6 +36,7 @@ internal static class ScanExecutor
             return results;
         }
 
+        // pro tcp nechavam jednu capture session pro cely scan, je to stabilnejsi
         using CaptureSession captureSession = new CaptureSession(interfaceName);
 
         for (int i = 0; i < targets.Count; i++)

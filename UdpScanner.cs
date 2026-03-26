@@ -25,6 +25,7 @@ internal static class UdpScanner
 
         try
         {
+            // udp je tady jednodussi pres normalni socket, v praxi to vyslo lip nez capture
             socket.Bind(new IPEndPoint(target.SourceAddress, 0));
             socket.Connect(new IPEndPoint(target.DestinationAddress, target.Port));
             socket.ReceiveTimeout = timeoutMs;
