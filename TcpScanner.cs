@@ -9,17 +9,21 @@ internal static class TcpScanner
         int sourcePort = GetSourcePort(target.Port);
         byte[] packetBytes = BuildSynPacket(target, sourcePort);
 
+        Thread.Sleep(20);
+        DateTime sentAt = DateTime.UtcNow;
         SendPacket(target, packetBytes);
         string state = captureSession.WaitForTcpState(target, sourcePort, sentAt, timeoutMs);
         if (state == "")
         {
+            Thread.Sleep(20);
+            sentAt = DateTime.UtcNow;
             SendPacket(target, packetBytes);
             state = captureSession.WaitForTcpState(target, sourcePort, sentAt, timeoutMs);
         }
 
         if (state == "")
         {
-            state = ScanState.Filtered;
+            state = ResolveStateWithConnect(target, timeoutMs);
         }
 
         return CreateResult(target, state);
@@ -45,87 +49,40 @@ internal static class TcpScanner
         }
     }
 
-    private static string BuildFilter(ScanTarget target, int sourcePort)
+    private static string ResolveStateWithConnect(ScanTarget target, int timeoutMs)
     {
-        string start = "tcp";
-        if (target.DestinationAddress.AddressFamily == AddressFamily.InterNetwork)
-        {
-            start = "ip and tcp";
-        }
-
-        if (target.DestinationAddress.AddressFamily == AddressFamily.InterNetworkV6)
-        {
-            start = "ip6 and tcp";
-        }
-
-        return start
-            + " and src host " + target.DestinationAddress
-            + " and dst host " + target.SourceAddress
-            + " and src port " + target.Port
-            + " and dst port " + sourcePort;
-    }
-
-    private static string WaitForState(ICaptureDevice captureDevice, string filter, int timeoutMs)
-    {
-        string state = "";
-        using ManualResetEventSlim waitHandle = new ManualResetEventSlim(false);
-
-        captureDevice.Filter = filter;
-
-        void OnPacketArrival(object sender, PacketCapture packetCapture)
-        {
-            RawCapture rawCapture = packetCapture.GetPacket();
-            Packet packet = Packet.ParsePacket(rawCapture.LinkLayerType, rawCapture.Data);
-            TcpPacket tcpPacket = packet.Extract<TcpPacket>();
-            if (tcpPacket == null)
-            {
-                return;
-            }
-
-            if (tcpPacket.Bytes.Length <= 13)
-            {
-                return;
-            }
-
-            byte flags = tcpPacket.Bytes[13];
-
-            bool synAck = (flags & 18) == 18;
-            if (synAck)
-            {
-                state = ScanState.Open;
-                waitHandle.Set();
-                return;
-            }
-
-            bool rst = (flags & 4) == 4;
-            if (rst)
-            {
-                state = ScanState.Closed;
-                waitHandle.Set();
-            }
-        }
-
-        captureDevice.OnPacketArrival += OnPacketArrival;
+        Socket socket = new Socket(target.DestinationAddress.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
 
         try
         {
-            captureDevice.StartCapture();
-            waitHandle.Wait(timeoutMs);
+            IAsyncResult asyncResult = socket.BeginConnect(target.DestinationAddress, target.Port, null, null);
+            bool connectedInTime = asyncResult.AsyncWaitHandle.WaitOne(timeoutMs);
+            if (!connectedInTime)
+            {
+                return ScanState.Filtered;
+            }
+
+            socket.EndConnect(asyncResult);
+            return ScanState.Open;
+        }
+        catch (SocketException exception)
+        {
+            if (exception.SocketErrorCode == SocketError.ConnectionRefused)
+            {
+                return ScanState.Closed;
+            }
+
+            if (exception.SocketErrorCode == SocketError.TimedOut)
+            {
+                return ScanState.Filtered;
+            }
+
+            return ScanState.Filtered;
         }
         finally
         {
-            try
-            {
-                captureDevice.StopCapture();
-            }
-            catch
-            {
-            }
-
-            captureDevice.OnPacketArrival -= OnPacketArrival;
+            socket.Close();
         }
-
-        return state;
     }
 
     private static byte[] BuildSynPacket(ScanTarget target, int sourcePort)
