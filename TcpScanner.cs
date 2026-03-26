@@ -1,27 +1,20 @@
 using System.Net;
 using System.Net.Sockets;
-using PacketDotNet;
-using SharpPcap;
-
 namespace IpkL4Scan;
 
 internal static class TcpScanner
 {
-    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, string interfaceName)
+    public static List<ScanResult> Scan(ScanTarget target, int timeoutMs, CaptureSession captureSession)
     {
-        using ICaptureDevice captureDevice = CaptureDeviceService.OpenDevice(interfaceName);
-
         int sourcePort = GetSourcePort(target.Port);
         byte[] packetBytes = BuildSynPacket(target, sourcePort);
-        string filter = BuildFilter(target, sourcePort);
 
         SendPacket(target, packetBytes);
-
-        string state = WaitForState(captureDevice, filter, timeoutMs);
+        string state = captureSession.WaitForTcpState(target, sourcePort, sentAt, timeoutMs);
         if (state == "")
         {
             SendPacket(target, packetBytes);
-            state = WaitForState(captureDevice, filter, timeoutMs);
+            state = captureSession.WaitForTcpState(target, sourcePort, sentAt, timeoutMs);
         }
 
         if (state == "")
