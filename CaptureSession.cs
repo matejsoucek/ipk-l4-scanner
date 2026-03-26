@@ -16,7 +16,7 @@ internal class CaptureSession : IDisposable
         packets = new List<CapturedPacketInfo>();
         packetsLock = new object();
 
-        captureDevice.Filter = "tcp or icmp or icmp6";
+        captureDevice.Filter = "tcp";
         captureDevice.OnPacketArrival += OnPacketArrival;
         captureDevice.StartCapture();
     }
@@ -53,24 +53,6 @@ internal class CaptureSession : IDisposable
         return "";
     }
 
-    public bool WaitForUdpClosed(ScanTarget target, int sourcePort, DateTime sentAt, int timeoutMs)
-    {
-        DateTime timeoutAt = sentAt.AddMilliseconds(timeoutMs);
-
-        while (DateTime.UtcNow <= timeoutAt)
-        {
-            bool closed = HasUdpClosed(target, sourcePort, sentAt);
-            if (closed)
-            {
-                return true;
-            }
-
-            Thread.Sleep(10);
-        }
-
-        return false;
-    }
-
     private void OnPacketArrival(object sender, PacketCapture packetCapture)
     {
         RawCapture rawCapture = packetCapture.GetPacket();
@@ -96,68 +78,7 @@ internal class CaptureSession : IDisposable
         if (tcpPacket != null)
         {
             AddTcpPacket(ipv4Packet.SourceAddress, ipv4Packet.DestinationAddress, tcpPacket);
-            return;
         }
-
-        byte[]? payload = ipv4Packet.PayloadData;
-        if (payload == null)
-        {
-            return;
-        }
-
-        if (payload.Length < 36)
-        {
-            return;
-        }
-
-        byte icmpType = payload[0];
-        byte icmpCode = payload[1];
-        if (icmpType != 3 || icmpCode != 3)
-        {
-            return;
-        }
-
-        int innerIpStart = 8;
-        int innerIpHeaderLength = (payload[innerIpStart] & 15) * 4;
-        if (payload.Length < innerIpStart + innerIpHeaderLength + 8)
-        {
-            return;
-        }
-
-        byte innerProtocol = payload[innerIpStart + 9];
-        if (innerProtocol != 17)
-        {
-            return;
-        }
-
-        IPAddress sourceAddress = new IPAddress(new byte[]
-        {
-            payload[innerIpStart + 12],
-            payload[innerIpStart + 13],
-            payload[innerIpStart + 14],
-            payload[innerIpStart + 15]
-        });
-
-        IPAddress destinationAddress = new IPAddress(new byte[]
-        {
-            payload[innerIpStart + 16],
-            payload[innerIpStart + 17],
-            payload[innerIpStart + 18],
-            payload[innerIpStart + 19]
-        });
-
-        int udpStart = innerIpStart + innerIpHeaderLength;
-        int sourcePort = (payload[udpStart] << 8) | payload[udpStart + 1];
-        int destinationPort = (payload[udpStart + 2] << 8) | payload[udpStart + 3];
-
-        AddPacket(new CapturedPacketInfo(
-            sourceAddress,
-            destinationAddress,
-            sourcePort,
-            destinationPort,
-            ScanProtocol.Udp,
-            ScanState.Closed,
-            DateTime.UtcNow));
     }
 
     private void HandleIpv6Packet(IPv6Packet ipv6Packet)
@@ -166,67 +87,7 @@ internal class CaptureSession : IDisposable
         if (tcpPacket != null)
         {
             AddTcpPacket(ipv6Packet.SourceAddress, ipv6Packet.DestinationAddress, tcpPacket);
-            return;
         }
-
-        byte[]? payload = ipv6Packet.PayloadData;
-        if (payload == null)
-        {
-            return;
-        }
-
-        if (payload.Length < 56)
-        {
-            return;
-        }
-
-        byte icmpType = payload[0];
-        byte icmpCode = payload[1];
-        if (icmpType != 1 || icmpCode != 4)
-        {
-            return;
-        }
-
-        int innerIpStart = 8;
-        if (payload.Length < innerIpStart + 48)
-        {
-            return;
-        }
-
-        byte nextHeader = payload[innerIpStart + 6];
-        if (nextHeader != 17)
-        {
-            return;
-        }
-
-        IPAddress sourceAddress = new IPAddress(new byte[]
-        {
-            payload[innerIpStart + 8], payload[innerIpStart + 9], payload[innerIpStart + 10], payload[innerIpStart + 11],
-            payload[innerIpStart + 12], payload[innerIpStart + 13], payload[innerIpStart + 14], payload[innerIpStart + 15],
-            payload[innerIpStart + 16], payload[innerIpStart + 17], payload[innerIpStart + 18], payload[innerIpStart + 19],
-            payload[innerIpStart + 20], payload[innerIpStart + 21], payload[innerIpStart + 22], payload[innerIpStart + 23]
-        });
-
-        IPAddress destinationAddress = new IPAddress(new byte[]
-        {
-            payload[innerIpStart + 24], payload[innerIpStart + 25], payload[innerIpStart + 26], payload[innerIpStart + 27],
-            payload[innerIpStart + 28], payload[innerIpStart + 29], payload[innerIpStart + 30], payload[innerIpStart + 31],
-            payload[innerIpStart + 32], payload[innerIpStart + 33], payload[innerIpStart + 34], payload[innerIpStart + 35],
-            payload[innerIpStart + 36], payload[innerIpStart + 37], payload[innerIpStart + 38], payload[innerIpStart + 39]
-        });
-
-        int udpStart = innerIpStart + 40;
-        int sourcePort = (payload[udpStart] << 8) | payload[udpStart + 1];
-        int destinationPort = (payload[udpStart + 2] << 8) | payload[udpStart + 3];
-
-        AddPacket(new CapturedPacketInfo(
-            sourceAddress,
-            destinationAddress,
-            sourcePort,
-            destinationPort,
-            ScanProtocol.Udp,
-            ScanState.Closed,
-            DateTime.UtcNow));
     }
 
     private void AddTcpPacket(IPAddress sourceAddress, IPAddress destinationAddress, TcpPacket tcpPacket)
@@ -318,51 +179,6 @@ internal class CaptureSession : IDisposable
 
         return "";
     }
-
-    private bool HasUdpClosed(ScanTarget target, int sourcePort, DateTime sentAt)
-    {
-        lock (packetsLock)
-        {
-            for (int i = 0; i < packets.Count; i++)
-            {
-                CapturedPacketInfo packet = packets[i];
-                if (packet.ReceivedAt < sentAt)
-                {
-                    continue;
-                }
-
-                if (packet.Protocol != ScanProtocol.Udp)
-                {
-                    continue;
-                }
-
-                if (!packet.SourceAddress.Equals(target.SourceAddress))
-                {
-                    continue;
-                }
-
-                if (!packet.DestinationAddress.Equals(target.DestinationAddress))
-                {
-                    continue;
-                }
-
-                if (packet.SourcePort != sourcePort)
-                {
-                    continue;
-                }
-
-                if (packet.DestinationPort != target.Port)
-                {
-                    continue;
-                }
-
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private void RemoveOldPackets()
     {
         DateTime border = DateTime.UtcNow.AddSeconds(-10);
