@@ -11,7 +11,7 @@ internal static class HostResolver
             IPAddress[] addresses = Dns.GetHostAddresses(host);
             List<IPAddress> uniqueAddresses = new List<IPAddress>();
 
-            // nechavam jen unikatni adresy, aby se stejny cil nescannoval vicekrat
+            // keep only unique addresses so the same target is not scanned more than once
             for (int i = 0; i < addresses.Length; i++)
             {
                 IPAddress item = addresses[i];

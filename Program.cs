@@ -19,7 +19,7 @@ internal class Program
             return;
         }
 
-        // samotne -i vypise aktivni rozhrani podle zadani
+        // -i on its own prints active interfaces as required by the assignment
         if (args.Length == 1 && args[0] == "-i")
         {
             List<string> interfaceNames = InterfaceService.GetActiveInterfaceNames();

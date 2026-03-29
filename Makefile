@@ -3,9 +3,12 @@ CONFIG = Release
 OUTPUT = build
 APP = ipk-L4-scan
 
-.PHONY: all build run test clean
-
 all: build
+
+.PHONY: all build run test clean NixDevShellName
+
+NixDevShellName:
+	@echo csharp
 
 build:
 	dotnet publish $(PROJECT) -c $(CONFIG) -o $(OUTPUT)

@@ -1,7 +1,9 @@
 bin/
 obj/
+build/
 .vs/
 .vscode/
+ipk-L4-scan
 
 *.user
 *.suo

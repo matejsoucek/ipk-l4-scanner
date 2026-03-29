@@ -6,7 +6,7 @@ internal static class SignalService
     {
         Console.CancelKeyPress += (sender, eventArgs) =>
         {
-            // pri Ctrl+C jen nastavim stop flag, aby se scan ukoncil korektne
+            // on Ctrl+C, only set the stop flag so the scan can finish cleanly
             signalState.IsStopRequested = true;
             eventArgs.Cancel = true;
         };

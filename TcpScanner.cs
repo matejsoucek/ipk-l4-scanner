@@ -19,7 +19,7 @@ internal static class TcpScanner
             socket.Bind(new IPEndPoint(target.SourceAddress, 0));
             IAsyncResult asyncResult = socket.BeginConnect(target.DestinationAddress, target.Port, null, null);
             bool connectedInTime = asyncResult.AsyncWaitHandle.WaitOne(timeoutMs);
-            // timeout beru jako filtered, protoze cil spojeni ani neprijal ani aktivne neodmitl
+            // treat timeout as filtered because the target neither accepted nor refused the connection
             if (!connectedInTime)
             {
                 return ScanState.Filtered;
