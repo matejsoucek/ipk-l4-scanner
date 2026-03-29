@@ -71,4 +71,55 @@ public class ArgumentParserTests
         Assert.False(result.IsValid);
         Assert.Equal("chyba: neznamy argument --bad", result.ErrorMessage);
     }
+
+    [Fact]
+    public void Parse_DuplicatePorts_RemovesDuplicates()
+    {
+        string[] args = new[]
+        {
+            "-i", "lo",
+            "-t", "80,80,443",
+            "-u", "53,53",
+            "localhost"
+        };
+
+        ParseResult result = ArgumentParser.Parse(args);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(new List<int> { 80, 443 }, result.Arguments.TcpPorts);
+        Assert.Equal(new List<int> { 53 }, result.Arguments.UdpPorts);
+    }
+
+    [Fact]
+    public void Parse_InvalidPortRange_ReturnsError()
+    {
+        string[] args = new[]
+        {
+            "-i", "lo",
+            "-t", "30-20",
+            "localhost"
+        };
+
+        ParseResult result = ArgumentParser.Parse(args);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("chyba: spatny format tcp portu", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void Parse_DuplicateHost_ReturnsError()
+    {
+        string[] args = new[]
+        {
+            "-i", "lo",
+            "-t", "80",
+            "localhost",
+            "example.com"
+        };
+
+        ParseResult result = ArgumentParser.Parse(args);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("chyba: host muze byt jen jeden", result.ErrorMessage);
+    }
 }
