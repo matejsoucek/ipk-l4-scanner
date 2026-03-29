@@ -51,32 +51,178 @@ internal static class TcpScanner
         byte[] packet = BuildSynPacket(target.SourceAddress, target.DestinationAddress, sourcePort, target.Port);
         sendSocket.SendTo(packet, new IPEndPoint(target.DestinationAddress, 0));
 
-        return TryReadResponse(receiveSocket, timeoutMs, out state);
+        return TryReadResponse(receiveSocket, target, sourcePort, timeoutMs, out state);
     }
 
     private static bool TryReadResponse(
         Socket receiveSocket,
+        ScanTarget target,
+        int sourcePort,
         int timeoutMs,
         out string state)
     {
         state = "";
         byte[] buffer = new byte[4096];
-        receiveSocket.ReceiveTimeout = timeoutMs;
+        DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
 
-        try
+        while (DateTime.UtcNow < deadline)
         {
-            int received = receiveSocket.Receive(buffer);
-            return received > 0;
-        }
-        catch (SocketException exception)
-        {
-            if (exception.SocketErrorCode == SocketError.TimedOut)
+            TimeSpan remaining = deadline - DateTime.UtcNow;
+            int waitMs = Math.Max(1, (int)remaining.TotalMilliseconds);
+
+            try
             {
-                return false;
-            }
+                receiveSocket.ReceiveTimeout = waitMs;
+                int received = receiveSocket.Receive(buffer);
+                if (received <= 0)
+                {
+                    continue;
+                }
 
+                if (!TryParsePacket(buffer, received, target, sourcePort, out bool synAck, out bool rst))
+                {
+                    continue;
+                }
+
+                if (synAck)
+                {
+                    state = ScanState.Open;
+                    return true;
+                }
+
+                if (rst)
+                {
+                    state = ScanState.Closed;
+                    return true;
+                }
+            }
+            catch (SocketException exception)
+            {
+                if (exception.SocketErrorCode == SocketError.TimedOut)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryParsePacket(
+        byte[] buffer,
+        int length,
+        ScanTarget target,
+        int sourcePort,
+        out bool synAck,
+        out bool rst)
+    {
+        synAck = false;
+        rst = false;
+
+        if (length < 20)
+        {
             return false;
         }
+
+        int version = (buffer[0] >> 4) & 0x0F;
+        if (version == 4)
+        {
+            return TryParseIpv4Packet(buffer, length, target, sourcePort, out synAck, out rst);
+        }
+
+        if (version == 6)
+        {
+            return TryParseIpv6Packet(buffer, length, target, sourcePort, out synAck, out rst);
+        }
+
+        return TryParseTcpSegment(buffer, 0, length, target, sourcePort, out synAck, out rst);
+    }
+
+    private static bool TryParseIpv4Packet(
+        byte[] buffer,
+        int length,
+        ScanTarget target,
+        int sourcePort,
+        out bool synAck,
+        out bool rst)
+    {
+        synAck = false;
+        rst = false;
+
+        int headerLength = (buffer[0] & 0x0F) * 4;
+        if (length < headerLength + 20 || headerLength < 20)
+        {
+            return false;
+        }
+
+        IPAddress sourceAddress = new IPAddress(buffer.AsSpan(12, 4));
+        IPAddress destinationAddress = new IPAddress(buffer.AsSpan(16, 4));
+
+        if (!sourceAddress.Equals(target.DestinationAddress) || !destinationAddress.Equals(target.SourceAddress))
+        {
+            return false;
+        }
+
+        return TryParseTcpSegment(buffer, headerLength, length - headerLength, target, sourcePort, out synAck, out rst);
+    }
+
+    private static bool TryParseIpv6Packet(
+        byte[] buffer,
+        int length,
+        ScanTarget target,
+        int sourcePort,
+        out bool synAck,
+        out bool rst)
+    {
+        synAck = false;
+        rst = false;
+
+        const int ipv6HeaderLength = 40;
+        if (length < ipv6HeaderLength + 20)
+        {
+            return false;
+        }
+
+        IPAddress sourceAddress = new IPAddress(buffer.AsSpan(8, 16));
+        IPAddress destinationAddress = new IPAddress(buffer.AsSpan(24, 16));
+
+        if (!sourceAddress.Equals(target.DestinationAddress) || !destinationAddress.Equals(target.SourceAddress))
+        {
+            return false;
+        }
+
+        return TryParseTcpSegment(buffer, ipv6HeaderLength, length - ipv6HeaderLength, target, sourcePort, out synAck, out rst);
+    }
+
+    private static bool TryParseTcpSegment(
+        byte[] buffer,
+        int offset,
+        int length,
+        ScanTarget target,
+        int sourcePort,
+        out bool synAck,
+        out bool rst)
+    {
+        synAck = false;
+        rst = false;
+
+        if (length < 20)
+        {
+            return false;
+        }
+
+        int packetSourcePort = ReadUInt16(buffer, offset);
+        int packetDestinationPort = ReadUInt16(buffer, offset + 2);
+
+        if (packetSourcePort != target.Port || packetDestinationPort != sourcePort)
+        {
+            return false;
+        }
+
+        byte flags = buffer[offset + 13];
+        synAck = (flags & 0x12) == 0x12;
+        rst = (flags & 0x04) == 0x04;
+        return synAck || rst;
     }
 
     private static byte[] BuildSynPacket(IPAddress sourceAddress, IPAddress destinationAddress, int sourcePort, int destinationPort)
